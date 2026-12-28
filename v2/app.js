@@ -191,6 +191,15 @@ $('#viewbar').addEventListener('click',e=>{const b=e.target.closest('[data-m]');
 $('#right').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!form){view={m:pd(b.dataset.go).getMonth()+1};sel=null;render()}});
 $('#right').addEventListener('change',e=>{if(e.target.id==='memo'&&!plan().locked){const v=e.target.value;change('',()=>plan().memo=v)}});
 
+// 핸드폰: 달력을 옆으로 넘기면 앞뒤 달로 이동
+let sw=null;
+$('#sheet').addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.touches.length===1&&!form&&!view.c&&!e.target.closest('input')&&(visualViewport?.scale??1)<1.05?{x:t.clientX,y:t.clientY}:null},{passive:true});
+$('#sheet').addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],x=t.clientX-sw.x,y=t.clientY-sw.y;sw=null;if(Math.abs(x)<50||Math.abs(x)<Math.abs(y)*1.5)return;
+  const s=x<0?1:-1,m=view.m+s;if(m<3||m>12)return toast(m<3?'3월이 첫 달이에요.':'12월이 마지막 달이에요.');
+  view={m};sel=null;render();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#sheet table').animate([{transform:`translateX(${s*60}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})});
+$('#sheet').addEventListener('touchcancel',()=>sw=null);
+visualViewport?.addEventListener('resize',()=>$('#sheet').style.touchAction=visualViewport.scale>1.05?'auto':'');
+
 /* 안, 연도, 메뉴 */
 function ask(html,on){const d=$('#dlg');d.innerHTML=html;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)return d.close();on?.(b,d)};if(!d.open)d.showModal()}
 const goPlan=id=>{S.cur=id;form=null;sel=null;view={m:view.m||3};const p=plan(),f=p.lessons.filter(l=>l.d).map(l=>l.d).sort()[0];if(f)view={m:pd(f).getMonth()+1};cacheIt();render()};

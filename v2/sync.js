@@ -5,7 +5,7 @@ const TEST=new URLSearchParams(location.search).has('test'),DOC=TEST?'test':'v2'
 const sy={rev:0,base:'',dirty:false,busy:false,last:null,fs:null,ref:null,t:0};
 const pack=s=>JSON.stringify({...s,cur:undefined});
 function cacheIt(){try{localStorage.setItem(CACHE,JSON.stringify({s:S,rev:sy.rev,base:sy.base,dirty:sy.dirty}))}catch(e){console.error(e)}}
-function status(k){const e=$('#sync');e.dataset.k=k;e.textContent={load:'불러오는 중이에요',ok:'모두 저장됐어요',wait:'저장하는 중이에요',off:'인터넷이 안 돼서 아직 저장하지 못했어요. 연결되면 자동으로 저장돼요.'}[k]}
+function status(k){const e=$('#sync');e.dataset.k=k;e.textContent={load:'불러오는 중이에요',ok:'모두 저장됐어요',wait:'저장하는 중이에요',off:'인터넷이 끊겼어요. 연결되면 저장돼요'}[k]}
 function save(){sy.dirty=true;cacheIt();status(navigator.onLine?'wait':'off');later(400)}
 function later(ms){clearTimeout(sy.t);sy.t=setTimeout(push,ms)}
 

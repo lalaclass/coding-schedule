@@ -1,5 +1,5 @@
 'use strict';
-const KEY='codingScheduleV2Test', NOW=2027, $=s=>document.querySelector(s);
+const NOW=2027, $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,10);
 const COLORS=[['#fef2f2','#ef6b6b','#991b1b'],['#fff7ed','#f58b3c','#9a3412'],['#fefce8','#e0a91c','#7a4b0c'],['#f0fdf4','#3fc46f','#166534'],['#eff6ff','#5a9cf0','#1e40af'],['#faf5ff','#b478f0','#6b21a8']];
@@ -11,7 +11,6 @@ let S,view={m:3},form=null,sel=null,undo=[];
 const freshHol=()=>Object.fromEntries(Object.entries(HOL).map(([y,h])=>[y,Object.fromEntries(Object.entries(h).map(([k,v])=>[`${y}-${k}`,v]))]));
 const plan=()=>S.plans.find(p=>p.id===S.cur), hol=()=>S.hol[plan().year]||{};
 const C=id=>plan().courses.find(c=>c.id===id), Ls=id=>plan().lessons.filter(l=>l.c===id);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 function toast(t,u){const e=$('#toast');e.textContent=t;if(u){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=goBack;e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),6000)}
 function change(msg,fn){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();save();render();if(msg)toast(msg,true)}
 function goBack(){if(!undo.length)return;S=JSON.parse(undo.pop());sel=null;form=null;save();render();toast('되돌렸어요.')}
@@ -194,7 +193,7 @@ $('#right').addEventListener('change',e=>{if(e.target.id==='memo'&&!plan().locke
 
 /* 안, 연도, 메뉴 */
 function ask(html,on){const d=$('#dlg');d.innerHTML=html;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)return d.close();on?.(b,d)};if(!d.open)d.showModal()}
-const goPlan=id=>{S.cur=id;form=null;sel=null;view={m:view.m||3};const p=plan(),f=p.lessons.filter(l=>l.d).map(l=>l.d).sort()[0];if(f)view={m:pd(f).getMonth()+1};save();render()};
+const goPlan=id=>{S.cur=id;form=null;sel=null;view={m:view.m||3};const p=plan(),f=p.lessons.filter(l=>l.d).map(l=>l.d).sort()[0];if(f)view={m:pd(f).getMonth()+1};cacheIt();render()};
 $('#year').onchange=e=>goPlan(S.plans.find(p=>p.year===+e.target.value).id);
 $('#plans').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if('new'in b.dataset)return ask(`<h2>새 안 만들기</h2><label>이름<br><input id="pn" value="새 안" style="width:320px"></label><div class="end"><button data-x>그만두기</button><button data-k="0">빈 달력으로</button><button class="main" data-k="1">지금 안을 복사해서</button></div>`,(x,d)=>{const n=$('#pn').value.trim()||'새 안',src=plan();d.close();const id=uid();form=null;
@@ -215,14 +214,12 @@ const MENU={
   hol(){if(guard())return;const y=plan().year,draw=()=>ask(`<h2>${y}년 쉬는 날</h2><p>재량휴업일이나 방학을 넣어 두면 자동으로 비켜 가요. 하루만 쉬면 끝 날짜는 비워 두세요.</p><div class="row"><input type="date" id="hd" min="${y}-01-01" max="${y}-12-31" aria-label="시작 날짜"><input type="date" id="hz" min="${y}-01-01" max="${y}-12-31" aria-label="끝 날짜"><input id="hn" placeholder="예: 재량휴업일" aria-label="이름"><button class="main fix" data-k="add">더하기</button></div><table>${offGroups(y).map(({n,ds})=>`<tr><td>${mdw(ds[0])}${ds[1]?' ~ '+mdw(ds.at(-1)):''}</td><td>${esc(n)}</td><td><button class="link" data-hx="${ds}">빼기</button></td></tr>`).join('')}</table><div class="end"><button data-x>닫기</button></div>`,b=>{
     if(b.dataset.hx)change('',()=>b.dataset.hx.split(',').forEach(d=>delete S.hol[y][d]));else{const d=$('#hd').value,n=$('#hn').value.trim()||'쉬는 날';const z=$('#hz').value||d;if(!d||z<d||+d.slice(0,4)!==y||+z.slice(0,4)!==y)return $('#hd').focus();change('',()=>addOff(y,d,z,n))}if(form)calc();draw()});draw()},
   backup(){down(`스케줄_백업_${iso(new Date())}.json`,new Blob([JSON.stringify(S)],{type:'application/json'}));toast('백업 파일을 저장했어요.')},
+  legacy(){bringLegacy()},
   restore(){$('#file').click()},
   async import(){try{const a=await fetchOld(2027);form=null;change('지금 쓰는 달력을 새 안으로 가져왔어요.',()=>{a.courses.forEach(c=>c.name=c.name.replace(/^솔 ?([1-6])$/,'솔빛초 $1학년'));a.name=`지금 달력 (${new Date().getHours()}시 ${new Date().getMinutes()}분)`;S.plans.push(a);S.cur=a.id})}catch(e){console.error(e);toast('달력을 가져오지 못했어요. 인터넷 연결을 확인해 주세요.')}}};
 $('.menu').addEventListener('click',e=>{const m=e.target.dataset?.m;if(m){$('.menu').open=false;MENU[m]()}});
-$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const n=JSON.parse(t);if(!n.plans?.length||!n.hol||!n.plans.some(p=>p.id===n.cur))throw 0;form=null;change('백업을 불러왔어요.',()=>S=n)}).catch(()=>toast('이 스케줄러의 백업 파일이 아니에요.'))};
+$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const n=JSON.parse(t);if(!n.plans?.length||!n.hol||!n.plans.some(p=>p.id===n.cur))throw 0;form=null;const ok=clean(n);change('백업을 불러왔어요.',()=>S=ok)}).catch(()=>toast('이 스케줄러의 백업 파일이 아니에요.'))};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.target.closest('input,textarea')){e.preventDefault();goBack()}if(e.key==='Escape')$('#pop').hidden=true});
-// 다른 창에서 고치면 이 창도 바로 따라감
-addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){const c=S.cur;S=JSON.parse(e.newValue);if(S.plans.some(p=>p.id===c))S.cur=c;undo=[];form=null;render()}});
-
 /* 지금 쓰는 달력 읽어 오기 (읽기만 함) */
 const un=v=>{const[t,x]=Object.entries(v)[0];return t==='mapValue'?Object.fromEntries(Object.entries(x.fields||{}).map(([k,w])=>[k,un(w)])):t==='integerValue'?+x:x};
 async function fetchOld(y){
@@ -249,38 +246,36 @@ function convert(o,y){
   return p;
 }
 function addAuto(p,c){c={weekly:true,avoid:true,block:false,skips:[],...c,id:uid()};const r=autoPlan(c,S.hol[p.year],new Set(p.lessons.map(l=>l.d+'|'+l.p)));p.courses.push(c);p.lessons.push(...r.lessons.map(l=>({...l,id:uid(),c:c.id})))}
-async function boot(){
-  try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+// 온라인이 비어 있을 때 처음 한 번 채울 내용
+async function firstData(){
+  try{S=clean(JSON.parse(localStorage.getItem(LEGACY)))}catch{S=undefined}
   if(!S?.plans?.length){
     S={v:1,hol:freshHol(),plans:[],cur:''};let bad=false;
     for(const y of[2027,2026])try{S.plans.push(await fetchOld(y))}catch(e){console.error(e);bad=true}
     if(!S.plans.some(p=>p.year===NOW))S.plans.unshift({id:uid(),year:NOW,name:'새 안',courses:[],lessons:[],notes:{},memo:''});
     if(!bad){const b={id:uid(),year:NOW,name:'6학년 블록타임 안',courses:[],lessons:[],notes:{},memo:''},x={name:'솔빛초 6학년',classes:10,parts:[{name:'햄스터',n:4},{name:'바이브코딩',n:2}],block:true,days:{1:[1,2],2:[1,2,3,4],3:[1,2,3,4],4:[1,2,3,4],5:[1,2]}};
       addAuto(b,{...x,name:'솔빛초 6학년 1학기',start:'2027-05-17',color:4});addAuto(b,{...x,name:'솔빛초 6학년 2학기',start:'2027-08-23',color:1,skips:[{from:'2027-09-13',to:'2027-09-17'}]});S.plans.splice(1,0,b)}
-    S.cur=S.plans[0].id;if(!bad)save();
-    if(bad)setTimeout(()=>toast('지금 쓰는 달력을 못 가져왔어요. 인터넷을 확인하고 새로고침해 주세요.'),100);
+    S.cur=S.plans[0].id;if(bad)throw Error('old');
   }
   // 줄여 쓴 이름(솔 4)은 학교와 학년으로 풀어 씀
-  let fix=0;S.plans.filter(p=>!p.locked).forEach(p=>p.courses.forEach(c=>{const m=c.name.match(/^솔 ?([1-6])$/);if(m){c.name=`솔빛초 ${m[1]}학년`;fix=1}}));if(fix)save();
+  let fix=0;S.plans.filter(p=>!p.locked).forEach(p=>p.courses.forEach(c=>{const m=c.name.match(/^솔 ?([1-6])$/);if(m){c.name=`솔빛초 ${m[1]}학년`;fix=1}}));
   // 6학년을 한 시간씩 하는 안을 한 번만 넣어 둠 (지우면 다시 생기지 않음)
   if(!S.oneHour){
     const b={id:uid(),year:NOW,name:'6학년 한 시간씩 안',courses:[],lessons:[],notes:{},memo:''},x={classes:10,parts:[{name:'햄스터',n:4},{name:'바이브코딩',n:2}]};
     addAuto(b,{...x,name:'솔빛초 6학년 1학기',start:'2027-05-17',days:{1:[1,2,3],2:[1,2,3],3:[1,2,3,4]},color:4});
     addAuto(b,{...x,name:'솔빛초 6학년 2학기',start:'2027-08-23',days:{2:[1,2,3],3:[1,2,3,4],4:[1,2,3]},color:1,skips:[{from:'2027-09-13',to:'2027-09-17'}]});
-    const i=S.plans.findIndex(p=>p.name==='6학년 블록타임 안');S.plans.splice(i<0?S.plans.length:i+1,0,b);S.oneHour=true;if(localStorage.getItem(KEY))save();
+    const i=S.plans.findIndex(p=>p.name==='6학년 블록타임 안');S.plans.splice(i<0?S.plans.length:i+1,0,b);S.oneHour=true;
   }
   // 같은 안에 4학년(화·목 1~4교시)도 한 번만 더함
   if(!S.oneHour4){
     const b=S.plans.find(p=>p.name==='6학년 한 시간씩 안');
     if(b&&!b.courses.some(c=>/4학년/.test(c.name))){addAuto(b,{name:'솔빛초 4학년',classes:8,parts:[{name:'',n:4}],start:'2027-03-30',days:{2:[1,2,3,4],4:[1,2,3,4]},color:0});b.courses.unshift(b.courses.pop());b.name='4·6학년 한 시간씩 안'}
-    S.oneHour4=true;if(localStorage.getItem(KEY))save();
+    S.oneHour4=true;
   }
-  if(!S.summer27){addOff(2027,'2027-07-26','2027-08-20','여름방학');S.summer27=true;if(localStorage.getItem(KEY))save()}
-  goPlanFirst();
+  if(!S.summer27){addOff(2027,'2027-07-26','2027-08-20','여름방학');S.summer27=true;}
 }
 // 기간을 쉬는 날로 넣기 (주말은 빼고, 이미 있는 공휴일 이름은 그대로 둠)
 function addOff(y,a,z,n){const h=S.hol[y]??={};for(let d=a;d<=z;d=addD(d,1))if(wd(d)%6&&(a===z||!h[d]))h[d]=n}
 // 이어진 같은 이름의 쉬는 날을 한 줄로 묶기
 function offGroups(y){const h=S.hol[y]||{},o=[];Object.keys(h).sort().forEach(d=>{const g=o.findLast(g=>g.n===h[d]);let ok=!!g;if(g)for(let x=addD(g.ds.at(-1),1);x<d;x=addD(x,1))if(wd(x)%6&&!h[x])ok=false;ok?g.ds.push(d):o.push({n:h[d],ds:[d]})});return o}
 function goPlanFirst(){const f=plan().lessons.filter(l=>l.d).map(l=>l.d).sort()[0];if(f)view={m:pd(f).getMonth()+1};render()}
-boot();

@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>창체 코딩 스케줄러 (업그레이드 시험판)</title>
+<title>창체 코딩 스케줄러</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css?v=1228">
+<link rel="stylesheet" href="style.css?v=1228b">
 </head>
 <body>
 <header class="top">
@@ -21,12 +21,13 @@
       <button data-m="hol">쉬는 날 관리</button>
       <button data-m="backup">백업 파일 저장</button>
       <button data-m="restore">백업 파일 불러오기</button>
-      <button data-m="import">지금 쓰는 달력 다시 가져오기</button>
+      <button data-m="legacy" hidden>이 컴퓨터에만 있던 안 가져오기</button>
+      <button data-m="import">예전 사이트 달력 가져오기</button>
     </div></details>
     <input type="file" id="file" accept=".json" hidden>
   </div>
 </header>
-<p class="banner">업그레이드 시험판이에요. 지금 쓰시는 달력은 바뀌지 않고, 여기서 만든 내용은 이 컴퓨터의 이 브라우저에만 저장돼요.</p>
+<p class="banner">어느 컴퓨터에서 열어도 같은 달력이에요. 주소를 아는 사람은 누구나 고칠 수 있어요. <span id="sync" role="status"></span></p>
 <main>
   <aside id="left"></aside>
   <section id="center"><div id="viewbar"></div><div id="sheet"></div></section>
@@ -36,7 +37,8 @@
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="engine.js?v=1228"></script>
-<script src="app.js?v=1228"></script>
+<script src="engine.js?v=1228b"></script>
+<script src="app.js?v=1228b"></script>
+<script src="sync.js?v=1228b"></script>
 </body>
 </html>

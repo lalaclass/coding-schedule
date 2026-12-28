@@ -20,6 +20,7 @@ input,select,textarea{background:#fff;border:1px solid var(--line2);border-radiu
 .menu>div{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px;width:230px;box-shadow:0 8px 24px #17332b33}
 .menu>div button{display:block;width:100%;text-align:left;border:0}
 .banner{margin:0;padding:5px 16px;background:var(--note);font-weight:600;font-size:13px}
+.banner #sync{float:right}.banner #sync[data-k=off]{color:#b3261e}
 main{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) 280px;gap:14px;padding:14px 16px}
 aside{overflow-y:auto;min-height:0}
 h2{font-size:15px;margin:0 0 8px}

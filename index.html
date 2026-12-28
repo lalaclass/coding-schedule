@@ -307,6 +307,20 @@
   .modal-btn-confirm { background: #ef4444; color: white; }
   .modal-btn-confirm:hover { background: #dc2626; }
 
+  /* 📚 연도 선택 */
+  .year-select {
+    padding: 7px 10px; border: 1.5px solid #334155; border-radius: 6px; background: #ffffff; color: #1e293b;
+    font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  /* 🔒 지난 연도는 보기 전용 */
+  .readonly-note { display: none; }
+  body.readonly .readonly-note {
+    display: block; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px;
+    background: #fef3c7; color: #78350f; font-size: 13px; font-weight: 600;
+  }
+  body.readonly .edit-only, body.readonly .log-actions { display: none !important; }
+  body.readonly .schedule-block { cursor: default; }
+
   /* 📱 모바일 화면 대응 반응형 스타일 (태블릿 및 스마트폰) */
   @media (max-width: 1024px) {
     body {
@@ -357,9 +371,9 @@
 </div>
 
 <aside class="sidebar">
-  <h2>⚡ 스마트 누적 자동 배정</h2>
+  <h2 id="sidebarTitle">⚡ 스마트 누적 자동 배정</h2>
   
-  <div class="sidebar-section" style="padding: 8px 12px; margin-bottom: 10px;">
+  <div class="sidebar-section edit-only" style="padding: 8px 12px; margin-bottom: 10px;">
     <div class="sidebar-section-title" style="margin-bottom: 6px; padding-bottom: 4px;">📌 1. 수업 기본 정보</div>
     <div class="input-group" style="margin-bottom: 6px;">
       <input type="text" id="autoTitle" placeholder="수업명 (예: 솔빛초 5학년)">
@@ -383,7 +397,7 @@
     </div>
   </div>
 
-  <div class="sidebar-section">
+  <div class="sidebar-section edit-only">
     <div class="sidebar-section-title">📅 2. 기간 및 요일/교시 설정</div>
     <div style="display: flex; gap: 8px;">
       <div class="input-group" style="flex: 1.5;">
@@ -473,12 +487,12 @@
     </div>
   </div>
 
-  <div class="sidebar-section dark-bg">
+  <div class="sidebar-section dark-bg edit-only">
     <div class="sidebar-section-title">🎨 3. 표시 색상 지정</div>
     <div class="color-picker-container" id="colorPicker"></div>
   </div>
 
-  <button class="add-btn" onclick="executeAutoFill()">스케줄 자동 생성하기</button>
+  <button class="add-btn edit-only" onclick="executeAutoFill()">스케줄 자동 생성하기</button>
   
   <div id="logArea"></div>
 </aside>
@@ -487,13 +501,15 @@
   <div class="header">
     <h1 id="calTitle">🗓️ 2027 창의적 체험활동 스케줄</h1>
     <div class="btn-group">
+      <select id="yearSelect" class="year-select" aria-label="연도 선택" onchange="changeYear(this.value)"></select>
       <button class="json-btn" onclick="exportJsonFile()">저장하기</button>
-      <button class="json-btn" onclick="triggerJsonImport()" style="background-color: #8b5cf6;">불러오기</button>
+      <button class="json-btn edit-only" onclick="triggerJsonImport()" style="background-color: #8b5cf6;">불러오기</button>
       <input type="file" id="jsonFileInput" style="display: none;" accept=".json" onchange="importJsonFile(event)">
       <button class="excel-btn" onclick="exportFullExcel()">📊 엑셀</button>
       <button class="print-btn" onclick="captureScreen()">📸캡쳐</button>
     </div>
   </div>
+  <div class="readonly-note" id="readonlyNote"></div>
   <div class="month-tabs" id="monthTabs"></div>
   <div class="table-container">
     <table id="calendarTable"></table>
@@ -525,16 +541,37 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  const year = 2027;
+  // 📚 연도 설정: 새해가 되면 currentYear를 바꾸고 yearSettings에 그 해를 추가하세요.
+  // docId는 파이어베이스 저장 칸 이름입니다. currentYear보다 앞선 해는 보기 전용이 됩니다.
+  const currentYear = 2027;
+  const yearSettings = {
+    2026: {
+      docId: "main",
+      holidays: {
+        "5-1": "근로자의날", "5-4": "재량휴업일", "5-5": "어린이날", "5-25": "부처님오신날 대체",
+        "6-3": "2026 지방선거", "8-17": "광복절 대체", "9-24": "추석 연휴", "9-25": "추석",
+        "10-5": "개천절 대체", "10-9": "한글날", "12-25": "크리스마스"
+      }
+    },
+    // 2027년 공휴일 (3~12월 평일). 학교 재량휴업일은 학교 일정에 맞춰 추가하세요.
+    2027: {
+      docId: "main2027",
+      holidays: {
+        "3-1": "삼일절", "5-5": "어린이날", "5-13": "부처님오신날",
+        "8-16": "광복절 대체", "9-14": "추석 연휴", "9-15": "추석", "9-16": "추석 연휴",
+        "10-4": "개천절 대체", "10-11": "한글날 대체", "12-27": "크리스마스 대체"
+      }
+    }
+  };
+
+  // 주소 끝의 ?year=2026 으로 볼 연도를 정합니다. 없으면 올해(currentYear)를 보여 줍니다.
+  const requestedYear = Number(new URLSearchParams(location.search).get("year"));
+  const year = yearSettings[requestedYear] ? requestedYear : currentYear;
+  const readOnly = year < currentYear;
+  const { docId, holidays } = yearSettings[year];
+
   const months = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   let currentMonth = 3;
-
-  // 2027년 공휴일 (3~12월 평일). 학교 재량휴업일은 학교 일정에 맞춰 추가하세요.
-  const holidays = {
-    "3-1": "삼일절", "5-5": "어린이날", "5-13": "부처님오신날",
-    "8-16": "광복절 대체", "9-14": "추석 연휴", "9-15": "추석", "9-16": "추석 연휴",
-    "10-4": "개천절 대체", "10-11": "한글날 대체", "12-27": "크리스마스 대체"
-  };
 
   let scheduleData = {};
   months.forEach(m => scheduleData[m] = {});
@@ -550,6 +587,27 @@
   ];
   let selectedColorIndex = 0; 
   let pendingPlacementData = null;
+
+  function setupYearView() {
+    const select = document.getElementById("yearSelect");
+    select.innerHTML = Object.keys(yearSettings).sort((a, b) => b - a)
+      .map(y => `<option value="${y}">${y}년</option>`).join("");
+    select.value = String(year);
+    document.title = `${year} 창체 코딩 스케줄러`;
+    if (!readOnly) return;
+
+    document.body.classList.add("readonly");
+    document.getElementById("sidebarTitle").innerText = `📚 ${year}년 진행한 수업`;
+    document.getElementById("readonlyNote").innerText = `🔒 ${year}년 지난 기록이에요. 보기만 할 수 있고 바뀌지 않아요.`;
+    document.getElementById("memoPad").readOnly = true;
+  }
+
+  function changeYear(y) {
+    const url = new URL(location.href);
+    if (Number(y) === currentYear) url.searchParams.delete("year");
+    else url.searchParams.set("year", y);
+    location.href = url.href;
+  }
 
   function renderColorPicker() {
     const container = document.getElementById("colorPicker");
@@ -573,6 +631,7 @@
   }
 
   function dragStart(ev) {
+    if (readOnly) { ev.preventDefault(); return; }
     ev.dataTransfer.setData("text/plain", ev.target.id);
     ev.dataTransfer.effectAllowed = "move";
   }
@@ -593,6 +652,7 @@
 
   function drop(ev) {
     ev.preventDefault();
+    if (readOnly) return;
     const target = ev.target.closest('.schedule-cell, .storage-box');
     if (target) target.classList.remove('drag-over');
 
@@ -614,6 +674,7 @@
 
   function dropToStorage(ev) {
     ev.preventDefault();
+    if (readOnly) return;
     const storageBox = document.getElementById('storageBox');
     storageBox.classList.remove('drag-over');
 
@@ -1142,7 +1203,7 @@
               td.classList.add("holiday-bg"); 
               td.innerHTML = `<div class="cell-content"></div>`; 
             } else {
-              td.innerHTML = `<div class="cell-content" contenteditable="true" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="drop(event)" data-key="${date}-${time}">${contentHtml}</div>`;
+              td.innerHTML = `<div class="cell-content" contenteditable="${!readOnly}" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="drop(event)" data-key="${date}-${time}">${contentHtml}</div>`;
             }
 
             if (!isHoliday) {
@@ -1166,6 +1227,7 @@
 
   // ☁️ 파이어베이스 및 로컬스토리지 동기화 저장
   async function saveData() {
+    if (readOnly) return; // 지난 연도 기록은 절대 덮어쓰지 않음
     syncStorageBox();
     syncCurrentMonthCells();
     
@@ -1189,7 +1251,7 @@
 
     // 파이어베이스 Firestore에 저장
     try {
-      await setDoc(doc(db, "schedules", `main${year}`), backupData);
+      await setDoc(doc(db, "schedules", docId), backupData);
     } catch (e) {
       console.error("Firebase save error:", e);
     }
@@ -1198,7 +1260,7 @@
   // ☁️ 파이어베이스에서 데이터 불러오기 (실패 시 로컬 백업 사용)
   async function loadData() {
     try {
-      const docRef = doc(db, "schedules", `main${year}`);
+      const docRef = doc(db, "schedules", docId);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         const data = docSnap.data();
@@ -1226,6 +1288,11 @@
       }
     } catch (e) {
       console.error("Firebase load error, falling back to local storage:", e);
+    }
+
+    if (readOnly) {
+      showAlert(`${year}년 기록을 불러오지 못했습니다.\n인터넷 연결을 확인하고 새로고침해 주세요.`);
+      return;
     }
 
     // 로컬 Fallback
@@ -1276,7 +1343,7 @@
     
     const now = new Date();
     const timeStr = `${now.getMonth()+1}월${now.getDate()}일_${now.getHours()}시${now.getMinutes()}분`;
-    downloadAnchor.setAttribute("download", `코딩스케줄_백업_${timeStr}.json`);
+    downloadAnchor.setAttribute("download", `${year}_코딩스케줄_백업_${timeStr}.json`);
     
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
@@ -1524,6 +1591,7 @@
   window.confirmPlacement = confirmPlacement;
   window.deleteSchedule = deleteSchedule;
   window.changeMonth = changeMonth;
+  window.changeYear = changeYear;
 
   const memoPad = document.getElementById('memoPad');
   if (memoPad) {
@@ -1533,6 +1601,7 @@
   }
 
   window.onload = async () => {
+    setupYearView();
     await loadData();
     renderColorPicker(); 
     renderTabs();

@@ -888,9 +888,8 @@
                       if (i < periodsList.length - 1 && periodsList[i+1] === periodsList[i] + 1) {
                           periodsToUse.push([periodsList[i], periodsList[i+1]]);
                           periodsList[i+1] = null; 
-                      } else {
-                          periodsToUse.push([periodsList[i]]);
                       }
+                      // 이어지는 짝이 없는 교시(예: 1·2·3 중 3교시)는 연차시에 쓰지 않고 비워 둡니다.
                   }
               }
           } else {

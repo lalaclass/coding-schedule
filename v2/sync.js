@@ -74,7 +74,7 @@ async function boot(){
     const u='https://www.gstatic.com/firebasejs/12.17.1/',[a,f]=await Promise.all([import(u+'firebase-app.js'),import(u+'firebase-firestore.js')]);
     sy.db=f.getFirestore(a.initializeApp(FB));sy.ref=f.doc(sy.db,'schedules',DOC);
     const g=await f.getDocFromServer(sy.ref);sy.fs=f;
-    if(g.exists()){const had=!!S;if(!had)S=clean(JSON.parse(g.data().data));take(g.data());if(!had)goPlanFirst();if(sy.dirty)later(50);else status('ok');
+    if(g.exists()){const had=!!S;if(!had)S=clean(JSON.parse(g.data().data));if(!sy.dirty)sy.rev=-1;/* 열 때는 늘 온라인 내용을 새로 받음 */take(g.data());if(!had)goPlanFirst();if(sy.dirty)later(50);else status('ok');
       if(legacyPlans().length){$('[data-m=legacy]').hidden=false;toast('이 컴퓨터에만 있던 안이 있어요. "더 보기"에서 가져올 수 있어요.')}}
     else{sy.rev=0;sy.base='';await firstData();save();goPlanFirst()} // 온라인이 비어 있을 때 딱 한 번
     f.onSnapshot(sy.ref,x=>{if(x.exists()&&!x.metadata.fromCache){sy.last=x.data();if(!sy.busy&&!sy.dirty)take(sy.last)}},e=>{console.error(e);status('off')});

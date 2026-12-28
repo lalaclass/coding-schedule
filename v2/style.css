@@ -45,7 +45,7 @@ h2{font-size:15px;margin:0 0 8px}
 #viewbar{display:flex;gap:4px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 #viewbar button{border-color:transparent;background:transparent;padding:5px 11px}#viewbar button:hover{background:#fff}
 #viewbar button[aria-current=true]{background:var(--ink);color:#fff}#viewbar strong{font-size:17px;margin-right:auto}
-#sheet{flex:1;min-height:0;overflow:auto;background:var(--paper);border:2px solid var(--line2);border-radius:6px}
+#sheet{flex:0 1 auto;min-height:0;overflow:auto;background:var(--paper);border:2px solid var(--line2);border-radius:6px}
 table.cal{border-collapse:collapse;width:100%;table-layout:fixed;background:#fff}
 .cal th,.cal td{border:1px solid var(--line);padding:0}
 .cal .wk th{height:34px;border-top:2px solid var(--line2);border-bottom:2px solid var(--line2);background:#f3f7f5;font-size:13px;line-height:1.2}

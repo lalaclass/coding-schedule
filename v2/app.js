@@ -82,7 +82,7 @@ function line(c,ls){const s=summary(c,ls);return s?`<span>${mdw(s.from)} ~ ${mdw
 function renderCourses(){
   const p=plan();
   $('#left').innerHTML=(p.locked?'':'<button class="main" data-add style="width:100%;padding:11px;margin-bottom:12px">새 수업 짜기</button>')+
-  (p.courses.length?p.courses.map(c=>`<button class="course" data-c="${c.id}" aria-pressed="${sel===c.id}" style="${css(c)}"><b>${esc(c.name)}</b>${line(c,Ls(c.id))}</button>${sel===c.id&&!p.locked?`<div class="row"><button data-edit="${c.id}">조건 바꿔 다시 짜기</button><button class="fix" data-del="${c.id}">지우기</button></div>`:''}`).join(''):'<div class="empty">아직 수업이 없어요. "새 수업 짜기"를 눌러 시작하세요.</div>');
+  (p.courses.length?p.courses.map(c=>`<button class="course" data-c="${c.id}" aria-pressed="${sel===c.id}" style="${css(c)}"><b>${esc(c.name)}</b>${line(c,Ls(c.id))}${c.fixed?`<i class="stamp">확정<small>${md(c.fixed)}</small></i>`:''}</button>${sel===c.id&&!p.locked?`<div class="row"><button data-edit="${c.id}">조건 바꿔 다시 짜기</button><button class="fix" data-del="${c.id}">지우기</button></div><div class="row"><button data-fix="${c.id}">${c.fixed?'확정 도장 빼기':'확정 도장 찍기'}</button></div>`:''}`).join(''):'<div class="empty">아직 수업이 없어요. "새 수업 짜기"를 눌러 시작하세요.</div>');
 }
 function renderRight(){
   const p=plan(),pr=problems(p),lab=labels(p),c=sel&&C(sel);let h='';
@@ -134,12 +134,14 @@ function calc(){
 function commitForm(){
   const f=form;if(!f.name.trim()){toast('학교와 학년을 적어 주세요.');$('[data-f=name]').focus();return}
   const{res,...c}=f,isNew=!c.id;c.id??=uid();c.name=c.name.trim();form=null;sel=c.id;view={c:c.id,m:pd(c.start).getMonth()+1};
+  delete c.fixed; // 다시 짜면 확정 도장은 빠짐
   change(isNew?'달력에 넣었어요.':'새 조건으로 다시 짰어요.',()=>{const p=plan();if(isNew)p.courses.push(c);else p.courses[p.courses.findIndex(x=>x.id===c.id)]=c;
     p.lessons=p.lessons.filter(l=>l.c!==c.id).concat(res.lessons.map(l=>({...l,id:uid(),c:c.id})))});
 }
 $('#left').addEventListener('input',e=>{const f=form,t=e.target;if(!f)return;const D=t.dataset;
   if(D.f)f[D.f]=t.type==='number'?+t.value:t.value;else if(D.pn)f.parts[D.pn].name=t.value.trim();else if(D.pc)f.parts[D.pc].n=+t.value;else if(D.b)f[D.b]=t.checked;else return;
   if(D.f==='start'&&t.value&&t.value.slice(0,4)!==String(plan().year))return;calc()});
+$('#left').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(!b)return;const c=C(b.dataset.fix);change(c.fixed?'확정 도장을 뺐어요.':'확정 도장을 찍었어요.',()=>{if(c.fixed)delete c.fixed;else c.fixed=iso(new Date())})});
 $('#left').addEventListener('submit',e=>{e.preventDefault()});
 $('#left').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const D=b.dataset,f=form;

@@ -14,7 +14,7 @@ function clean(o){
   const id=v=>/^[\w-]{1,40}$/.test(v)?v:uid(),day=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',n=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a)),s=v=>String(v??'').slice(0,5000);
   const r={...Object.fromEntries(['oneHour','oneHour4','summer27'].map(k=>[k,!!o[k]])),v:1,hol:{},plans:[],cur:id(o.cur)};
   for(const y in o.hol||{})if(/^\d{4}$/.test(y))r.hol[y]=Object.fromEntries(Object.entries(o.hol[y]).filter(([d])=>day(d)).map(([d,t])=>[d,s(t)]));
-  r.plans=(o.plans||[]).map(p=>{const cs=(p.courses||[]).map(c=>{const m={id:id(c.id),name:s(c.name),classes:n(c.classes,1,40),block:!!c.block,weekly:!!c.weekly,avoid:!!c.avoid,color:n(c.color,0,5),start:day(c.start)||`${n(p.year,2000,2100)}-03-02`,
+  r.plans=(o.plans||[]).map(p=>{const cs=(p.courses||[]).map(c=>{const m={id:id(c.id),name:s(c.name),classes:n(c.classes,1,40),block:!!c.block,weekly:!!c.weekly,avoid:!!c.avoid,color:n(c.color,0,5),...(day(c.fixed)?{fixed:c.fixed}:{}),start:day(c.start)||`${n(p.year,2000,2100)}-03-02`,
         parts:(c.parts||[]).map(x=>({name:s(x.name),n:n(x.n,1,60)})),skips:(c.skips||[]).filter(x=>day(x.from)&&day(x.to)).map(x=>({from:x.from,to:x.to})),days:{}};
       for(const w of[1,2,3,4,5])if(Array.isArray(c.days?.[w]))m.days[w]=c.days[w].map(q=>n(q,1,4));return m}),has=new Set(cs.map(c=>c.id));
     return {id:id(p.id),year:n(p.year,2000,2100),name:s(p.name),locked:!!p.locked,courses:cs,memo:s(p.memo),

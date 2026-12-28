@@ -3,7 +3,9 @@
 const FB={apiKey:'AIzaSyDpozV-dvZKGeg7gtRZ_675V1CNO7WzOU8',authDomain:'coding-schedule-v2.firebaseapp.com',projectId:'coding-schedule-v2',appId:'1:84793835436:web:ec26c5484f3d2a2cdc4409'};
 const TEST=new URLSearchParams(location.search).has('test'),DOC=TEST?'test':'v2',CACHE='codingScheduleV2Online'+(TEST?'Test':''),LEGACY='codingScheduleV2Test';
 const sy={rev:0,base:'',dirty:false,busy:false,last:null,fs:null,ref:null,t:0};
-const pack=s=>JSON.stringify({...s,cur:undefined});
+const APP=2; // 저장 모양이 바뀔 때마다 1씩 올림. 예전 화면은 더 새로운 자료를 만나면 스스로 새로고침함
+const pack=s=>JSON.stringify({...s,app:APP,cur:undefined});
+function tooOld(o){if(!((o.app||0)>APP))return false;const k='schReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.replace(location.pathname+'?r='+Date.now()+(TEST?'&test':''))}return true}
 function cacheIt(){try{localStorage.setItem(CACHE,JSON.stringify({s:S,rev:sy.rev,base:sy.base,dirty:sy.dirty}))}catch(e){console.error(e)}}
 function status(k){const e=$('#sync');e.dataset.k=k;e.textContent={load:'불러오는 중이에요',ok:'모두 저장됐어요',wait:'저장하는 중이에요',off:'인터넷이 끊겼어요. 연결되면 저장돼요'}[k]}
 function save(){sy.dirty=true;cacheIt();status(navigator.onLine?'wait':'off');later(400)}
@@ -14,7 +16,7 @@ function clean(o){
   const id=v=>/^[\w-]{1,40}$/.test(v)?v:uid(),day=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',n=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a)),s=v=>String(v??'').slice(0,5000);
   const r={...Object.fromEntries(['oneHour','oneHour4','summer27'].map(k=>[k,!!o[k]])),v:1,hol:{},plans:[],cur:id(o.cur)};
   for(const y in o.hol||{})if(/^\d{4}$/.test(y))r.hol[y]=Object.fromEntries(Object.entries(o.hol[y]).filter(([d])=>day(d)).map(([d,t])=>[d,s(t)]));
-  r.plans=(o.plans||[]).map(p=>{const cs=(p.courses||[]).map(c=>{const m={id:id(c.id),name:s(c.name),classes:n(c.classes,1,40),block:!!c.block,weekly:!!c.weekly,avoid:!!c.avoid,color:n(c.color,0,5),...(day(c.fixed)?{fixed:c.fixed}:{}),start:day(c.start)||`${n(p.year,2000,2100)}-03-02`,
+  r.plans=(o.plans||[]).map(p=>{const cs=(p.courses||[]).map(c=>{const m={id:id(c.id),name:s(c.name),classes:n(c.classes,1,40),block:!!c.block,weekly:!!c.weekly,avoid:!!c.avoid,color:n(c.color,0,5),...(day(c.fixed)?{fixed:c.fixed}:c.soon?{soon:true}:{}),start:day(c.start)||`${n(p.year,2000,2100)}-03-02`,
         parts:(c.parts||[]).map(x=>({name:s(x.name),n:n(x.n,1,60)})),skips:(c.skips||[]).filter(x=>day(x.from)&&day(x.to)).map(x=>({from:x.from,to:x.to})),days:{}};
       for(const w of[1,2,3,4,5])if(Array.isArray(c.days?.[w]))m.days[w]=c.days[w].map(q=>n(q,1,4));return m}),has=new Set(cs.map(c=>c.id));
     return {id:id(p.id),year:n(p.year,2000,2100),name:s(p.name),locked:!!p.locked,courses:cs,memo:s(p.memo),
@@ -42,7 +44,7 @@ const typing=()=>document.activeElement?.matches?.('#memo,td input');
 function take(d){
   if(!d||d.rev<=sy.rev)return;
   if(typing())return; // 적는 중이면 다 적은 뒤에 반영
-  const t=clean(JSON.parse(d.data));
+  const raw=JSON.parse(d.data);if(tooOld(raw))return;const t=clean(raw);
   if(sy.dirty){const r=merge(sy.base?clean(JSON.parse(sy.base)):null,clean(S),t);sy.rev=d.rev;sy.base=d.data;show(r.s);cacheIt();if(r.twice)toast('다른 곳에서도 같은 안을 고쳤어요. 내가 고친 것은 "겹친 수정" 안으로 남겨 두었어요.');later(50)}
   else{sy.rev=d.rev;sy.base=d.data;show(t);cacheIt();status('ok')}
 }

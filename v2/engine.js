@@ -8,8 +8,8 @@ const mon=s=>addD(s,-((wd(s)+6)%7));
 const md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}`};
 const mdw=s=>`${md(s)}(${DAY[wd(s)]})`;
 const uniq=a=>[...new Set(a)];
-// 수업을 넣지 않는 칸: 월·금 4교시 (2026년 지난 기록은 그대로 둠)
-const shut=(y,w,p)=>+y>=2027&&p===4&&(w===1||w===5);
+// 수업을 넣지 않는 칸: 월·수·금 4교시 (2026년 지난 기록은 그대로 둠)
+const shut=(y,w,p)=>+y>=2027&&p===4&&(w===1||w===3||w===5);
 const shutAt=(d,p)=>shut(d.slice(0,4),wd(d),p);
 
 // 켜 둔 교시를 수업 한 번 단위로 묶기 (연차시면 이어진 두 교시씩, 짝이 없으면 버림)

@@ -73,7 +73,7 @@ function render(){
   $('#pop').hidden=true;
   const p=plan(),years=uniq(S.plans.map(p=>p.year)).sort((a,b)=>b-a);
   $('#year').innerHTML=years.map(y=>`<option ${y===p.year?'selected':''} value="${y}">${y}년</option>`).join('');
-  $('#plans').innerHTML=S.plans.filter(x=>x.year===p.year).map(x=>`<button data-p="${x.id}" aria-current="${x.id===p.id}" title="${x.locked?'':'한 번 더 누르면 이름을 바꾸거나 지울 수 있어요'}">${esc(x.name)}</button>`).join('')+(p.locked?'':'<button data-new>+ 새 안</button>');
+  $('#plans').innerHTML=S.plans.filter(x=>x.year===p.year).map((x,_,a)=>`<span class="tab"><button data-p="${x.id}" aria-current="${x.id===p.id}" title="${x.locked?'':'한 번 더 누르면 이름을 바꿀 수 있어요'}">${esc(x.name)}</button>${x.locked||a.length<2?'':`<button class="px" data-px="${x.id}" title="이 안 지우기" aria-label="${esc(x.name)} 지우기">×</button>`}</span>`).join('')+(p.locked?'':'<button data-new>+ 새 안</button>');
   $('#undo').disabled=!undo.length;
   if(!form)renderCourses();
   renderCenter();renderRight();
@@ -212,12 +212,16 @@ visualViewport?.addEventListener('resize',()=>$('#sheet').style.touchAction=visu
 function ask(html,on){const d=$('#dlg');d.innerHTML=html;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)return d.close();on?.(b,d)};if(!d.open)d.showModal()}
 const goPlan=id=>{S.cur=id;form=null;sel=null;view={m:view.m||3};const p=plan(),f=p.lessons.filter(l=>l.d).map(l=>l.d).sort()[0];if(f)view={m:pd(f).getMonth()+1};cacheIt();render()};
 $('#year').onchange=e=>goPlan(S.plans.find(p=>p.year===+e.target.value).id);
+function dropPlan(id){const x=S.plans.find(p=>p.id===id);if(!x||x.locked||S.plans.filter(p=>p.year===x.year).length<2)return;if(S.cur===id){form=null;sel=null;view={m:view.m||3}}
+  change(`"${x.name}"을 지웠어요.`,()=>{S.plans=S.plans.filter(p=>p.id!==id);if(S.cur===id)S.cur=S.plans.find(p=>p.year===x.year).id})}
 $('#plans').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if('new'in b.dataset)return ask(`<h2>새 안 만들기</h2><label>이름<br><input id="pn" value="새 안" style="width:320px"></label><div class="end"><button data-x>그만두기</button><button data-k="0">빈 달력으로</button><button class="main" data-k="1">지금 안을 복사해서</button></div>`,(x,d)=>{const n=$('#pn').value.trim()||'새 안',src=plan();d.close();const id=uid();form=null;
     change(`"${n}"을 만들었어요.`,()=>{S.plans.push(x.dataset.k==='1'?{...JSON.parse(JSON.stringify(src)),id,name:n}:{id,name:n,year:src.year,courses:[],lessons:[],notes:{},memo:''});S.cur=id})});
+  if(b.dataset.px){const x=S.plans.find(p=>p.id===b.dataset.px);if(!x)return;
+    return ask(`<h2>"${esc(x.name)}"을 지울까요?</h2><p>이 안에 있는 수업과 메모가 함께 지워져요. 바로 뒤에는 되돌리기로 살릴 수 있어요.</p><div class="end"><button data-x>그만두기</button><button class="main" data-k="del">지우기</button></div>`,(_,d)=>{d.close();dropPlan(x.id)})}
   if(b.dataset.p!==S.cur)return goPlan(b.dataset.p);if(plan().locked)return;
   ask(`<h2>안 이름</h2><input id="pn" value="${esc(plan().name)}" style="width:320px"><div class="end"><button data-k="del" ${S.plans.filter(p=>p.year===plan().year).length<2?'disabled':''}>이 안 지우기</button><button data-x>그만두기</button><button class="main" data-k="ok">이름 바꾸기</button></div>`,(x,d)=>{const n=$('#pn').value.trim();d.close();
-    if(x.dataset.k==='ok')n&&change('',()=>plan().name=n);else{const y=plan().year,id=S.cur;form=null;change('안을 지웠어요.',()=>{S.plans=S.plans.filter(p=>p.id!==id);S.cur=S.plans.find(p=>p.year===y).id})}})};
+    if(x.dataset.k==='ok')n&&change('',()=>plan().name=n);else dropPlan(S.cur)})};
 $('#undo').onclick=goBack;
 function down(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('#png').onclick=async()=>{if(form)return toast('먼저 달력에 넣거나 그만두기를 눌러 주세요.');if(!window.html2canvas)return toast('인터넷에 연결된 뒤 다시 눌러 주세요.');

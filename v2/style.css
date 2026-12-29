@@ -15,6 +15,7 @@ input,select,textarea{background:#fff;border:1px solid var(--line2);border-radiu
 #plans button{border:0;border-radius:8px 8px 0 0;padding:8px 14px;background:#48655a;color:#fff;white-space:nowrap}
 #plans button:hover{background:#5b7a6e}
 #plans button[aria-current=true]{background:var(--desk);color:var(--ink)}
+#plans .tab{position:relative;flex:none}#plans .tab button[data-p]:not(:only-child){padding-right:34px}#plans .px{position:absolute;right:4px;top:50%;width:26px;height:26px;margin-top:-13px;padding:0;border-radius:6px;background:none;font-size:18px;line-height:1;font-weight:400}#plans .px:hover{background:#ffffff40}#plans button[aria-current=true]+.px{color:var(--ink)}#plans button[aria-current=true]+.px:hover{background:#17332b22}
 .tools{display:flex;gap:6px}
 .menu{position:relative}.menu summary{list-style:none;cursor:pointer;background:#fff;color:var(--ink);border-radius:6px;padding:7px 12px;font-weight:600;white-space:nowrap}
 .menu>div{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px;width:230px;box-shadow:0 8px 24px #17332b33}

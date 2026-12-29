@@ -12,9 +12,9 @@ const freshHol=()=>Object.fromEntries(Object.entries(HOL).map(([y,h])=>[y,Object
 const plan=()=>S.plans.find(p=>p.id===S.cur), hol=()=>S.hol[plan().year]||{};
 const C=id=>plan().courses.find(c=>c.id===id), Ls=id=>plan().lessons.filter(l=>l.c===id);
 function toast(t,u){const e=$('#toast');e.textContent=t;if(u){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=goBack;e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),6000)}
-function change(msg,fn){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();save();render();if(msg)toast(msg,true)}
+function change(msg,fn){if(RO)return;undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();save();render();if(msg)toast(msg,true)}
 function goBack(){if(!undo.length)return;S=JSON.parse(undo.pop());sel=null;form=null;save();render();toast('되돌렸어요.')}
-function guard(){if(plan().locked){toast('지난 기록이라 보기만 할 수 있어요.');return true}}
+function guard(){if(plan().locked){toast(RO?'보기 전용이라 고칠 수 없어요.':'지난 기록이라 보기만 할 수 있어요.');return true}}
 
 // 차시 이름은 저장하지 않고, 반마다 날짜 순서대로 다시 매김
 function labels(p){
@@ -236,6 +236,7 @@ const MENU={
     if(b.dataset.hx)change('',()=>b.dataset.hx.split(',').forEach(d=>delete S.hol[y][d]));else{const d=$('#hd').value,n=$('#hn').value.trim()||'쉬는 날';const z=$('#hz').value||d;if(!d||z<d||+d.slice(0,4)!==y||+z.slice(0,4)!==y)return $('#hd').focus();change('',()=>addOff(y,d,z,n))}if(form)calc();draw()});draw()},
   backup(){down(`스케줄_백업_${iso(new Date())}.json`,new Blob([JSON.stringify(S)],{type:'application/json'}));toast('백업 파일을 저장했어요.')},
   legacy(){bringLegacy()},
+  lockme(){ask('<h2>이 기기에서 고치기를 끌까요?</h2><p>끄면 이 기기는 보기 전용이 돼요. 선생님 전용 링크를 다시 열면 고칠 수 있어요.</p><div class="end"><button data-x>그만두기</button><button class="main" data-k="1">끄기</button></div>',()=>dropKey())},
   restore(){$('#file').click()},
   async import(){try{const a=await fetchOld(2027);form=null;change('지금 쓰는 달력을 새 안으로 가져왔어요.',()=>{a.courses.forEach(c=>c.name=c.name.replace(/^솔 ?([1-6])$/,'솔빛초 $1학년'));a.name=`지금 달력 (${new Date().getHours()}시 ${new Date().getMinutes()}분)`;S.plans.push(a);S.cur=a.id})}catch(e){console.error(e);toast('달력을 가져오지 못했어요. 인터넷 연결을 확인해 주세요.')}}};
 $('.menu').addEventListener('click',e=>{const m=e.target.dataset?.m;if(m){$('.menu').open=false;MENU[m]()}});

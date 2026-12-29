@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>창체 코딩 스케줄러</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css?v=1229f">
+<link rel="stylesheet" href="style.css?v=1229g">
 </head>
 <body>
 <header class="top">
@@ -19,11 +19,12 @@
     <button id="xls">엑셀 저장</button>
     <details class="menu"><summary>더 보기</summary><div>
       <button data-m="compare">안 비교하기</button>
-      <button data-m="hol">쉬는 날 관리</button>
-      <button data-m="backup">백업 파일 저장</button>
-      <button data-m="restore">백업 파일 불러오기</button>
-      <button data-m="legacy" hidden>이 컴퓨터에만 있던 안 가져오기</button>
-      <button data-m="import">예전 사이트 달력 가져오기</button>
+      <button class="ed" data-m="hol">쉬는 날 관리</button>
+      <button class="ed" data-m="backup">백업 파일 저장</button>
+      <button class="ed" data-m="restore">백업 파일 불러오기</button>
+      <button class="ed" data-m="legacy" hidden>이 컴퓨터에만 있던 안 가져오기</button>
+      <button class="ed" data-m="import">예전 사이트 달력 가져오기</button>
+      <button class="ed" data-m="lockme">이 기기에서 고치기 끄기</button>
     </div></details>
     <input type="file" id="file" accept=".json" hidden>
   </div>
@@ -37,8 +38,8 @@
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="engine.js?v=1229f"></script>
-<script src="app.js?v=1229f"></script>
-<script src="sync.js?v=1229f"></script>
+<script src="engine.js?v=1229g"></script>
+<script src="app.js?v=1229g"></script>
+<script src="sync.js?v=1229g"></script>
 </body>
 </html>

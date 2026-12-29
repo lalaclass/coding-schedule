@@ -8,6 +8,9 @@ const mon=s=>addD(s,-((wd(s)+6)%7));
 const md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}`};
 const mdw=s=>`${md(s)}(${DAY[wd(s)]})`;
 const uniq=a=>[...new Set(a)];
+// 수업을 넣지 않는 칸: 월·금 4교시 (2026년 지난 기록은 그대로 둠)
+const shut=(y,w,p)=>+y>=2027&&p===4&&(w===1||w===5);
+const shutAt=(d,p)=>shut(d.slice(0,4),wd(d),p);
 
 // 켜 둔 교시를 수업 한 번 단위로 묶기 (연차시면 이어진 두 교시씩, 짝이 없으면 버림)
 function units(ps,block){
@@ -30,7 +33,7 @@ function autoPlan(c,hol,busy){
   if(!(per>0)) return {error:'차시 수를 적어 주세요.'};
   if(!c.start) return {error:'시작일을 골라 주세요.'};
   if(c.block&&c.parts.some(p=>p.n%2)) return {error:'연차시는 두 시간씩 묶어서, 차시 수가 짝수여야 해요.'};
-  const T=[];for(let w=1;w<=5;w++) units(c.days[w]||[],c.block).forEach(ps=>T.push({w,ps}));
+  const T=[];for(let w=1;w<=5;w++) units((c.days[w]||[]).filter(p=>!shut(c.start.slice(0,4),w,p)),c.block).forEach(ps=>T.push({w,ps}));
   if(!T.length) return {error:c.block?'이어지는 두 교시가 있어야 연차시를 넣을 수 있어요.':'수업할 교시를 골라 주세요.'};
   const fixed=c.weekly&&T.length>=N, sw=wd(c.start);
   // 매주 모든 반이 들어가면 반마다 요일·교시를 고정
@@ -68,4 +71,4 @@ function summary(c,ls){
   const same=known&&Object.values(by).every(a=>uniq(a.map(l=>wd(l.d)+'-'+l.p)).length<=(c.block?2:1));
   return {from:L[0].d,to:L[L.length-1].d,weeks:weeks.length,hours:L.length,same,known};
 }
-if(typeof module!=='undefined') module.exports={autoPlan,summary,flat,units,mon,addD,md,mdw,wd,uniq,iso,pd};
+if(typeof module!=='undefined') module.exports={shut,shutAt,autoPlan,summary,flat,units,mon,addD,md,mdw,wd,uniq,iso,pd};

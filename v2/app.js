@@ -35,7 +35,8 @@ function problems(p){
   const o=[],cell={},wk={},h=S.hol[p.year]||{};
   p.lessons.forEach(l=>{if(!l.d)return;const c=p.courses.find(c=>c.id===l.c);
     (cell[l.d+'|'+l.p]??=[]).push(l);if(l.k&&c.weekly)(wk[l.c+'|'+l.k+'|'+mon(l.d)]??=[]).push(l);
-    if(h[l.d])o.push({t:`${mdw(l.d)} ${h[l.d]}인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]})});
+    if(h[l.d])o.push({t:`${mdw(l.d)} ${h[l.d]}인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]});
+    else if(shutAt(l.d,l.p))o.push({t:`${mdw(l.d)} 4교시는 막아 둔 칸인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]})});
   Object.values(cell).forEach(a=>{if(a.length>1)o.push({t:`${mdw(a[0].d)} ${a[0].p}교시에 수업이 ${a.length}개 겹쳐요`,d:a[0].d,ids:a.map(l=>l.id)})});
   Object.values(wk).forEach(a=>{const c=p.courses.find(c=>c.id===a[0].c);if(a.length>(c.block?2:1))o.push({t:`${tag(c,a[0].k)} 반이 ${md(mon(a[0].d))} 주에 두 번 이상 있어요`,d:a[0].d,ids:a.map(l=>l.id)})});
   return o;
@@ -53,7 +54,7 @@ function calendar(weeks,o){
     const ds=[0,1,2,3,4].map(i=>addD(m,i)),off=d=>h[d]||(skips&&inSkip(skips,d)?'쉬는 주':'');
     const all=ds.every(off)||(!!o.only&&!ds.some(d=>[1,2,3,4].some(q=>map[d+'|'+q])));if(!all)n++;
     return `<tbody><tr class="wk"><th class="lab">${all?'쉼':n+'주'}</th>${ds.map(d=>`<th class="${off(d)?'off':''} ${o.m&&pd(d).getMonth()+1!==o.m?'out':''}">${mdw(d)}${off(d)?`<small>${esc(off(d))}</small>`:''}</th>`).join('')}</tr>`+
-    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k];return `<td data-k="${k}" class="${off(d)?'off':''}">${(map[k]||[]).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
+    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k];return `<td data-k="${k}" class="${off(d)?'off':shutAt(d,q)?'shut':''}"${shutAt(d,q)?' title="수업을 넣지 않는 칸"':''}>${(map[k]||[]).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
 }
 const span=(a,b)=>{const o=[];for(let m=mon(a);m<=b;m=addD(m,7))o.push(m);return o};
 function weeksNow(){
@@ -107,7 +108,7 @@ function drawForm(){
   <div class="row"><label class="f" style="flex:3">학교와 학년<input data-f="name" value="${esc(f.name)}" placeholder="솔빛초 6학년"></label><label class="f">반 수<input data-f="classes" type="number" min="1" max="30" value="${f.classes}"></label></div>
   <fieldset><legend>수업 내용과 차시</legend>${f.parts.map((p,i)=>`<div class="row"><input data-pn="${i}" value="${esc(p.name)}" placeholder="예: 햄스터" aria-label="내용 이름"><input class="fix" style="width:64px" data-pc="${i}" type="number" min="1" max="60" value="${p.n}" aria-label="차시 수"><span class="fix">차시</span>${f.parts.length>1?`<button type="button" class="fix link" data-pd="${i}">빼기</button>`:''}</div>`).join('')}<button type="button" class="link" data-pa>내용 더하기</button></fieldset>
   <label class="f">시작일<input data-f="start" type="date" min="${plan().year}-01-01" max="${plan().year}-12-31" value="${f.start}"></label>
-  <fieldset><legend>수업할 수 있는 교시</legend><div class="grid">${[1,2,3,4,5].map(w=>`<button type="button" class="h" data-w="${w}" title="하루 모두 켜기, 끄기">${DAY[w]}</button>`).join('')}${[1,2,3,4].map(q=>[1,2,3,4,5].map(w=>`<button type="button" class="p" data-s="${w}-${q}" aria-pressed="${(f.days[w]||[]).includes(q)}" aria-label="${DAY[w]}요일 ${q}교시">${q}</button>`).join('')).join('')}</div></fieldset>
+  <fieldset><legend>수업할 수 있는 교시</legend><div class="grid">${[1,2,3,4,5].map(w=>`<button type="button" class="h" data-w="${w}" title="하루 모두 켜기, 끄기">${DAY[w]}</button>`).join('')}${[1,2,3,4].map(q=>[1,2,3,4,5].map(w=>`<button type="button" class="p" data-s="${w}-${q}" ${shut(plan().year,w,q)?'disabled title="수업을 넣지 않는 칸" ':''}aria-pressed="${(f.days[w]||[]).includes(q)&&!shut(plan().year,w,q)}" aria-label="${DAY[w]}요일 ${q}교시">${q}</button>`).join('')).join('')}</div></fieldset>
   <fieldset><legend>규칙</legend>
   <label class="chk"><input type="checkbox" data-b="weekly" ${f.weekly?'checked':''}>한 반은 한 주에 한 번만</label>
   <label class="chk"><input type="checkbox" data-b="block" ${f.block?'checked':''}>연차시 (두 시간씩 묶기)</label>
@@ -152,7 +153,7 @@ $('#left').addEventListener('click',e=>{
   if(!f)return;
   if('ok'in D)return commitForm();if('no'in D){form=null;return render()}
   if(D.s){const[w,q]=D.s.split('-').map(Number),a=f.days[w]||[];f.days[w]=a.includes(q)?a.filter(x=>x!==q):[...a,q]}
-  else if(D.w)f.days[D.w]=(f.days[D.w]||[]).length?[]:[1,2,3,4];
+  else if(D.w)f.days[D.w]=(f.days[D.w]||[]).length?[]:[1,2,3,4].filter(q=>!shut(plan().year,+D.w,q));
   else if('pa'in D)f.parts.push({name:'',n:2});else if(D.pd)f.parts.splice(D.pd,1);
   else if(D.col)f.color=+D.col;else if(D.sd)f.skips.splice(D.sd,1);
   else if('sa'in D){const a=$('#sf').value,z=$('#st').value||a;if(!a||z<a)return toast('쉬는 기간의 시작과 끝을 골라 주세요.');f.skips.push({from:a,to:z})}
@@ -167,12 +168,13 @@ const mates=l=>C(l.c).block&&l.d?plan().lessons.filter(x=>x.c===l.c&&x.k===l.k&&
 let drag=null;
 document.addEventListener('dragstart',e=>{const t=e.target.closest?.('.ls');if(!t||plan().locked||form)return e.preventDefault();drag=t.dataset.l;e.dataTransfer.setData('text/plain',drag);$('#pop').hidden=true});
 const spot=e=>e.target.closest?.('#sheet td[data-k],#box');
-document.addEventListener('dragover',e=>{const t=spot(e);if(drag&&t){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t.classList.add('over')}});
+document.addEventListener('dragover',e=>{const t=spot(e);if(drag&&t){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));if(!t.classList.contains('shut'))t.classList.add('over')}});
 document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('drop',e=>{const t=spot(e);if(!drag||!t)return;e.preventDefault();const l=L(drag);drag=null;if(!l)return;
   if(t.id==='box')return l.d&&change('잠깐 빼 두었어요.',()=>mates(l).forEach(x=>x.d=''));
   const[d,q]=t.dataset.k.split('|');if(hol()[d]){render();return toast(`${mdw(d)}은 ${hol()[d]}이에요. 다른 날에 놓아 주세요.`)}
   const M=mates(l);let p0=+q;if(M.length>1&&p0+M.length-1>4)p0=5-M.length;
+  if(M.some((x,i)=>shutAt(d,p0+i))){render();return toast(`${DAY[wd(d)]}요일 4교시는 수업을 넣지 않는 칸이에요. 다른 칸에 놓아 주세요.`)}
   if(l.d===d&&M[0].p===p0)return render();
   change(`${mdw(d)} ${p0}교시로 옮겼어요.`,()=>M.forEach((x,i)=>{x.d=d;x.p=p0+i}))});
 $('#sheet').addEventListener('click',e=>{const t=e.target.closest('.ls[data-l]');if(e.target.closest('.nt'))return editNote(e.target.closest('td'));if(!t||form)return;
@@ -220,7 +222,7 @@ $('#png').onclick=async()=>{if(form)return toast('먼저 달력에 넣거나 그
   try{const c=await html2canvas(b,{scale:2});await new Promise(r=>c.toBlob(x=>{down(`${view.c?plan().year+'_'+title():title()}.png`.replace(/[\/\\:*?"<>|]/g,'.'),x);r()}));toast('그림으로 저장했어요.')}catch(e){console.error(e);toast('그림을 만들지 못했어요. 다시 눌러 주세요.')}finally{b.remove()}};
 $('#xls').onclick=()=>{const p=plan(),ds=p.lessons.filter(l=>l.d).map(l=>l.d).sort();if(form||!ds.length)return toast('저장할 수업이 없어요.');
   const box=document.createElement('div');box.innerHTML=calendar(span(ds[0],ds[ds.length-1]),{only:view.c,shot:true});box.querySelectorAll('.ls').forEach(x=>{const c=C(L(x.dataset.l).c);x.style.cssText=`color:${COLORS[c.color][2]};font-weight:bold`});
-  down(`${p.year}_${p.name}.xls`,new Blob([`\ufeff<html><head><meta charset="utf-8"><style>td,th{border:1px solid #8fa49b;font-family:'맑은 고딕';font-size:10pt;width:150px;height:24px}.off{background:#fdeeec;color:#c9342c}.wk th{background:#e6efea}</style></head><body><h3>${esc(p.year+'년 '+p.name)}</h3>${box.innerHTML}</body></html>`],{type:'application/vnd.ms-excel'}));toast('엑셀로 저장했어요.')};
+  down(`${p.year}_${p.name}.xls`,new Blob([`\ufeff<html><head><meta charset="utf-8"><style>td,th{border:1px solid #8fa49b;font-family:'맑은 고딕';font-size:10pt;width:150px;height:24px}.off{background:#fdeeec;color:#c9342c}.shut{background:#cfd6d3}.wk th{background:#e6efea}</style></head><body><h3>${esc(p.year+'년 '+p.name)}</h3>${box.innerHTML}</body></html>`],{type:'application/vnd.ms-excel'}));toast('엑셀로 저장했어요.')};
 const MENU={
   compare(){const y=plan().year;ask(`<h2>${y}년 안 비교하기</h2><table><tr><th>안</th><th>수업</th><th>기간</th><th>주</th><th>시간</th><th>반별 요일과 교시</th></tr>${S.plans.filter(p=>p.year===y).map(p=>p.courses.map((c,i)=>{const s=summary(c,p.lessons.filter(l=>l.c===c.id));return `<tr><td>${i?'':`<b>${esc(p.name)}</b>`}</td><td>${esc(c.name)}</td>${s?`<td>${mdw(s.from)} ~ ${mdw(s.to)}</td><td>${s.weeks}주</td><td>${s.hours}</td><td>${s.known?(s.same?'매주 같음':'바뀜'):''}</td>`:'<td colspan="4">달력에 없음</td>'}</tr>`}).join('')).join('')}</table><div class="end"><button data-x>닫기</button></div>`)},
   hol(){if(guard())return;const y=plan().year,draw=()=>ask(`<h2>${y}년 쉬는 날</h2><p>재량휴업일이나 방학을 넣어 두면 자동으로 비켜 가요. 하루만 쉬면 끝 날짜는 비워 두세요.</p><div class="row"><input type="date" id="hd" min="${y}-01-01" max="${y}-12-31" aria-label="시작 날짜"><input type="date" id="hz" min="${y}-01-01" max="${y}-12-31" aria-label="끝 날짜"><input id="hn" placeholder="예: 재량휴업일" aria-label="이름"><button class="main fix" data-k="add">더하기</button></div><table>${offGroups(y).map(({n,ds})=>`<tr><td>${mdw(ds[0])}${ds[1]?' ~ '+mdw(ds.at(-1)):''}</td><td>${esc(n)}</td><td><button class="link" data-hx="${ds}">빼기</button></td></tr>`).join('')}</table><div class="end"><button data-x>닫기</button></div>`,b=>{

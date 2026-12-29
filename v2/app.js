@@ -45,16 +45,19 @@ function problems(p){
 /* 달력 */
 function calendar(weeks,o){
   const p=plan(),h=hol(),lab=labels(p),map={},bad=new Set(o.shot?[]:problems(p).flatMap(x=>x.ids));
-  const add=(l,html)=>(map[l.d+'|'+l.p]??=[]).push(html);
+  const add=(l,html,j)=>(map[l.d+'|'+l.p]??=[]).push({html,j});
+  // 블록타임은 이어진 두 교시가 같은 수업이면 한 칸으로 합쳐서 보여 줌
+  const join=(d,q)=>{const a=map[d+'|'+q],b=map[d+'|'+(q+1)];return q<4&&a?.length===1&&b?.length===1&&!!a[0].j&&a[0].j===b[0].j&&(!!o.only||!p.notes[d+'|'+q]&&!p.notes[d+'|'+(q+1)])};
+  const top=(d,q)=>join(d,q)&&!(q>1&&top(d,q-1));
   p.lessons.forEach(l=>{if(!l.d||(o.only&&l.c!==o.only)||(form?.id===l.c))return;const c=C(l.c);
-    add(l,`<div class="ls${bad.has(l.id)?' warn':''}${form?' dim':''}" draggable="${!p.locked&&!form}" data-l="${l.id}" style="${css(c)}" title="${esc(textOf(l,c,lab[l.id],true))}">${cellHtml(c,l.k,lab[l.id])}</div>`)});
-  if(form&&form.res?.lessons&&!o.shot){const f=flat(form),n={};form.res.lessons.forEach(l=>{const i=n[l.k]=(n[l.k]??-1)+1;add(l,`<div class="ls pre" style="${css(form)}">${cellHtml(form,l.k,f[i])}</div>`)})}
+    add(l,`<div class="ls${bad.has(l.id)?' warn':''}${form?' dim':''}" draggable="${!p.locked&&!form}" data-l="${l.id}" style="${css(c)}" title="${esc(textOf(l,c,lab[l.id],true))}">${cellHtml(c,l.k,lab[l.id])}</div>`,c.block&&[c.id,l.k,lab[l.id],bad.has(l.id)].join('|'))});
+  if(form&&form.res?.lessons&&!o.shot){const f=flat(form),n={};form.res.lessons.forEach(l=>{const i=n[l.k]=(n[l.k]??-1)+1;add(l,`<div class="ls pre" style="${css(form)}">${cellHtml(form,l.k,f[i])}</div>`,form.block&&['form',l.k,f[i]].join('|'))})}
   const skips=form?form:o.only?C(o.only):null;let n=0;
   return `<table class="cal${p.locked?' lock':''}"><colgroup><col style="width:52px"><col><col><col><col><col></colgroup>`+weeks.map(m=>{
     const ds=[0,1,2,3,4].map(i=>addD(m,i)),off=d=>h[d]||(skips&&inSkip(skips,d)?'쉬는 주':'');
     const all=ds.every(off)||(!!o.only&&!ds.some(d=>[1,2,3,4].some(q=>map[d+'|'+q])));if(!all)n++;
     return `<tbody><tr class="wk"><th class="lab">${all?'쉼':n+'주'}</th>${ds.map(d=>`<th class="${off(d)?'off':''} ${o.m&&pd(d).getMonth()+1!==o.m?'out':''}">${mdw(d)}${off(d)?`<small>${esc(off(d))}</small>`:''}</th>`).join('')}</tr>`+
-    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k];return `<td data-k="${k}" class="${off(d)?'off':shutAt(d,q)?'shut':''}"${shutAt(d,q)?' title="수업을 넣지 않는 칸"':''}>${(map[k]||[]).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
+    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k],two=top(d,q);if(q>1&&top(d,q-1))return '';return `<td data-k="${k}"${two?' rowspan="2"':''} class="${two?'two ':''}${off(d)?'off':shutAt(d,q)?'shut':''}"${shutAt(d,q)?' title="수업을 넣지 않는 칸"':''}>${(map[k]||[]).map(x=>x.html).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
 }
 const span=(a,b)=>{const o=[];for(let m=mon(a);m<=b;m=addD(m,7))o.push(m);return o};
 function weeksNow(){
@@ -173,7 +176,7 @@ document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.o
 document.addEventListener('drop',e=>{const t=spot(e);if(!drag||!t)return;e.preventDefault();const l=L(drag);drag=null;if(!l)return;
   if(t.id==='box')return l.d&&change('잠깐 빼 두었어요.',()=>mates(l).forEach(x=>x.d=''));
   const[d,q]=t.dataset.k.split('|');if(hol()[d]){render();return toast(`${mdw(d)}은 ${hol()[d]}이에요. 다른 날에 놓아 주세요.`)}
-  const M=mates(l);let p0=+q;if(M.length>1&&p0+M.length-1>4)p0=5-M.length;
+  const M=mates(l),R=t.getBoundingClientRect();let p0=+q;if(M.length<2&&t.rowSpan>1&&e.clientY>R.top+R.height/2)p0++;if(M.length>1&&p0+M.length-1>4)p0=5-M.length;
   if(M.some((x,i)=>shutAt(d,p0+i))){render();return toast(`${DAY[wd(d)]}요일 4교시는 수업을 넣지 않는 칸이에요. 다른 칸에 놓아 주세요.`)}
   if(l.d===d&&M[0].p===p0)return render();
   change(`${mdw(d)} ${p0}교시로 옮겼어요.`,()=>M.forEach((x,i)=>{x.d=d;x.p=p0+i}))});

@@ -56,6 +56,7 @@ table.cal{border-collapse:collapse;width:100%;table-layout:fixed;background:#fff
 .cal .out{color:#93a39c}.cal th small{display:block;color:var(--red);font-size:11px}.cal th.off{color:var(--red)}.cal td.off{background:var(--redbg)}.cal td.shut{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-1 1l2-2M0 8L8 0M7 9l2-2' stroke='%23c3cec9' stroke-width='1'/%3E%3C/svg%3E")}.grid button:disabled{background:#cfd6d3;color:#7d8a85;cursor:not-allowed}
 .cal td.over{background:#cfe6db;outline:2px dashed var(--green);outline-offset:-3px}
 .ls{margin:2px;padding:2px 6px;border-left:4px solid var(--c);background:var(--b);color:var(--t);border-radius:3px;font-size:12.5px;font-weight:600;overflow:hidden;cursor:grab;line-height:18px}.ls span{display:inline-block;max-width:100%;word-break:keep-all}
+.cal td.two{height:57px}.cal .two .ls{height:calc(100% - 4px);min-height:52px;display:flex;flex-direction:column;justify-content:center}.cal .two .ls span:first-child{font-size:1.12em}.shot .cal td.two{height:65px}
 .ls.pre{border:1.5px dashed var(--c);border-left:4px solid var(--c)}.ls.dim{opacity:.35}.ls.warn{box-shadow:0 0 0 2px var(--red)}
 .lock .ls{cursor:default}
 .nt{margin:2px;padding:1px 6px;background:var(--note);border-radius:3px;font-size:12.5px;cursor:pointer}

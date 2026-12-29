@@ -36,7 +36,7 @@ function problems(p){
   p.lessons.forEach(l=>{if(!l.d)return;const c=p.courses.find(c=>c.id===l.c);
     (cell[l.d+'|'+l.p]??=[]).push(l);if(l.k&&c.weekly)(wk[l.c+'|'+l.k+'|'+mon(l.d)]??=[]).push(l);
     if(h[l.d])o.push({t:`${mdw(l.d)} ${h[l.d]}인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]});
-    else if(shutAt(l.d,l.p))o.push({t:`${mdw(l.d)} 4교시는 막아 둔 칸인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]})});
+    else if(shutAt(l.d,l.p,p.open))o.push({t:`${mdw(l.d)} 4교시는 막아 둔 칸인데 ${c.name} 수업이 있어요`,d:l.d,ids:[l.id]})});
   Object.values(cell).forEach(a=>{if(a.length>1)o.push({t:`${mdw(a[0].d)} ${a[0].p}교시에 수업이 ${a.length}개 겹쳐요`,d:a[0].d,ids:a.map(l=>l.id)})});
   Object.values(wk).forEach(a=>{const c=p.courses.find(c=>c.id===a[0].c);if(a.length>(c.block?2:1))o.push({t:`${tag(c,a[0].k)} 반이 ${md(mon(a[0].d))} 주에 두 번 이상 있어요`,d:a[0].d,ids:a.map(l=>l.id)})});
   return o;
@@ -57,7 +57,7 @@ function calendar(weeks,o){
     const ds=[0,1,2,3,4].map(i=>addD(m,i)),off=d=>h[d]||(skips&&inSkip(skips,d)?'쉬는 주':'');
     const all=ds.every(off)||(!!o.only&&!ds.some(d=>[1,2,3,4].some(q=>map[d+'|'+q])));if(!all)n++;
     return `<tbody><tr class="wk"><th class="lab">${all?'쉼':n+'주'}</th>${ds.map(d=>`<th class="${off(d)?'off':''} ${o.m&&pd(d).getMonth()+1!==o.m?'out':''}">${mdw(d)}${off(d)?`<small>${esc(off(d))}</small>`:''}</th>`).join('')}</tr>`+
-    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k],two=top(d,q);if(q>1&&top(d,q-1))return '';return `<td data-k="${k}"${two?' rowspan="2"':''} class="${two?'two ':''}${off(d)?'off':shutAt(d,q)?'shut':''}"${shutAt(d,q)?' title="수업을 넣지 않는 칸"':''}>${(map[k]||[]).map(x=>x.html).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
+    [1,2,3,4].map(q=>`<tr><th class="lab">${q}교시</th>${ds.map(d=>{const k=d+'|'+q,nt=p.notes[k],two=top(d,q);if(q>1&&top(d,q-1))return '';return `<td data-k="${k}"${two?' rowspan="2"':''} class="${two?'two ':''}${off(d)?'off':shutAt(d,q,p.open)?'shut':''}"${shutAt(d,q,p.open)?' title="수업을 넣지 않는 칸"':''}>${(map[k]||[]).map(x=>x.html).join('')}${nt&&!o.only?`<div class="nt" data-n="${k}">${esc(nt)}</div>`:''}</td>`}).join('')}</tr>`).join('')+'</tbody>'}).join('')+'</table>';
 }
 const span=(a,b)=>{const o=[];for(let m=mon(a);m<=b;m=addD(m,7))o.push(m);return o};
 function weeksNow(){
@@ -111,7 +111,7 @@ function drawForm(){
   <div class="row"><label class="f" style="flex:3">학교와 학년<input data-f="name" value="${esc(f.name)}" placeholder="솔빛초 6학년"></label><label class="f">반 수<input data-f="classes" type="number" min="1" max="30" value="${f.classes}"></label></div>
   <fieldset><legend>수업 내용과 차시</legend>${f.parts.map((p,i)=>`<div class="row"><input data-pn="${i}" value="${esc(p.name)}" placeholder="예: 햄스터" aria-label="내용 이름"><input class="fix" style="width:64px" data-pc="${i}" type="number" min="1" max="60" value="${p.n}" aria-label="차시 수"><span class="fix">차시</span>${f.parts.length>1?`<button type="button" class="fix link" data-pd="${i}">빼기</button>`:''}</div>`).join('')}<button type="button" class="link" data-pa>내용 더하기</button></fieldset>
   <label class="f">시작일<input data-f="start" type="date" min="${plan().year}-01-01" max="${plan().year}-12-31" value="${f.start}"></label>
-  <fieldset><legend>수업할 수 있는 교시</legend><div class="grid">${[1,2,3,4,5].map(w=>`<button type="button" class="h" data-w="${w}" title="하루 모두 켜기, 끄기">${DAY[w]}</button>`).join('')}${[1,2,3,4].map(q=>[1,2,3,4,5].map(w=>`<button type="button" class="p" data-s="${w}-${q}" ${shut(plan().year,w,q)?'disabled title="수업을 넣지 않는 칸" ':''}aria-pressed="${(f.days[w]||[]).includes(q)&&!shut(plan().year,w,q)}" aria-label="${DAY[w]}요일 ${q}교시">${q}</button>`).join('')).join('')}</div></fieldset>
+  <fieldset><legend>수업할 수 있는 교시</legend><div class="grid">${[1,2,3,4,5].map(w=>`<button type="button" class="h" data-w="${w}" title="하루 모두 켜기, 끄기">${DAY[w]}</button>`).join('')}${[1,2,3,4].map(q=>[1,2,3,4,5].map(w=>`<button type="button" class="p" data-s="${w}-${q}" ${shut(plan().year,w,q,plan().open)?'disabled title="수업을 넣지 않는 칸" ':''}aria-pressed="${(f.days[w]||[]).includes(q)&&!shut(plan().year,w,q,plan().open)}" aria-label="${DAY[w]}요일 ${q}교시">${q}</button>`).join('')).join('')}</div></fieldset>
   <fieldset><legend>규칙</legend>
   <label class="chk"><input type="checkbox" data-b="weekly" ${f.weekly?'checked':''}>한 반은 한 주에 한 번만</label>
   <label class="chk"><input type="checkbox" data-b="block" ${f.block?'checked':''}>연차시 (두 시간씩 묶기)</label>
@@ -123,7 +123,7 @@ function drawForm(){
 }
 function calc(){
   const f=form,busy=new Set(f.avoid===false?[]:plan().lessons.filter(l=>l.d&&l.c!==f.id).map(l=>l.d+'|'+l.p));
-  const r=f.res=autoPlan(f,hol(),busy),e=$('#res');let h;
+  const r=f.res=autoPlan(f,hol(),busy,plan().open),e=$('#res');let h;
   if(r.error)h=`<div class="result bad">${r.error}</div>`;
   else{const s=summary(f,r.lessons),N=f.classes,notes=[];
     if(!s)h='<div class="result bad">이 조건으로는 넣을 자리가 없어요. 시작일이나 교시를 바꿔 보세요.</div>';
@@ -156,7 +156,7 @@ $('#left').addEventListener('click',e=>{
   if(!f)return;
   if('ok'in D)return commitForm();if('no'in D){form=null;return render()}
   if(D.s){const[w,q]=D.s.split('-').map(Number),a=f.days[w]||[];f.days[w]=a.includes(q)?a.filter(x=>x!==q):[...a,q]}
-  else if(D.w)f.days[D.w]=(f.days[D.w]||[]).length?[]:[1,2,3,4].filter(q=>!shut(plan().year,+D.w,q));
+  else if(D.w)f.days[D.w]=(f.days[D.w]||[]).length?[]:[1,2,3,4].filter(q=>!shut(plan().year,+D.w,q,plan().open));
   else if('pa'in D)f.parts.push({name:'',n:2});else if(D.pd)f.parts.splice(D.pd,1);
   else if(D.col)f.color=+D.col;else if(D.sd)f.skips.splice(D.sd,1);
   else if('sa'in D){const a=$('#sf').value,z=$('#st').value||a;if(!a||z<a)return toast('쉬는 기간의 시작과 끝을 골라 주세요.');f.skips.push({from:a,to:z})}
@@ -177,7 +177,7 @@ document.addEventListener('drop',e=>{const t=spot(e);if(!drag||!t)return;e.preve
   if(t.id==='box')return l.d&&change('잠깐 빼 두었어요.',()=>mates(l).forEach(x=>x.d=''));
   const[d,q]=t.dataset.k.split('|');if(hol()[d]){render();return toast(`${mdw(d)}은 ${hol()[d]}이에요. 다른 날에 놓아 주세요.`)}
   const M=mates(l),R=t.getBoundingClientRect();let p0=+q;if(M.length<2&&t.rowSpan>1&&e.clientY>R.top+R.height/2)p0++;if(M.length>1&&p0+M.length-1>4)p0=5-M.length;
-  if(M.some((x,i)=>shutAt(d,p0+i))){render();return toast(`${DAY[wd(d)]}요일 4교시는 수업을 넣지 않는 칸이에요. 다른 칸에 놓아 주세요.`)}
+  if(M.some((x,i)=>shutAt(d,p0+i,plan().open))){render();return toast(`${DAY[wd(d)]}요일 4교시는 수업을 넣지 않는 칸이에요. 다른 칸에 놓아 주세요.`)}
   if(l.d===d&&M[0].p===p0)return render();
   change(`${mdw(d)} ${p0}교시로 옮겼어요.`,()=>M.forEach((x,i)=>{x.d=d;x.p=p0+i}))});
 $('#sheet').addEventListener('click',e=>{const t=e.target.closest('.ls[data-l]');if(e.target.closest('.nt'))return editNote(e.target.closest('td'));if(!t||form)return;
@@ -266,7 +266,7 @@ function convert(o,y){
     if(same){same.parts.push(...c.parts);a.forEach(l=>l.c=same.id);for(const w in c.days)same.days[w]=uniq([...(same.days[w]||[]),...c.days[w]])}else p.courses.push(c)});
   return p;
 }
-function addAuto(p,c){c={weekly:true,avoid:true,block:false,skips:[],...c,id:uid()};const r=autoPlan(c,S.hol[p.year],new Set(p.lessons.map(l=>l.d+'|'+l.p)));p.courses.push(c);p.lessons.push(...r.lessons.map(l=>({...l,id:uid(),c:c.id})))}
+function addAuto(p,c){c={weekly:true,avoid:true,block:false,skips:[],...c,id:uid()};const r=autoPlan(c,S.hol[p.year],new Set(p.lessons.map(l=>l.d+'|'+l.p)),p.open);p.courses.push(c);p.lessons.push(...r.lessons.map(l=>({...l,id:uid(),c:c.id})))}
 // 온라인이 비어 있을 때 처음 한 번 채울 내용
 async function firstData(){
   try{S=clean(JSON.parse(localStorage.getItem(LEGACY)))}catch{S=undefined}

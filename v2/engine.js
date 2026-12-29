@@ -8,9 +8,9 @@ const mon=s=>addD(s,-((wd(s)+6)%7));
 const md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}`};
 const mdw=s=>`${md(s)}(${DAY[wd(s)]})`;
 const uniq=a=>[...new Set(a)];
-// 수업을 넣지 않는 칸: 월·수·금 4교시 (2026년 지난 기록은 그대로 둠)
-const shut=(y,w,p)=>+y>=2027&&p===4&&(w===1||w===3||w===5);
-const shutAt=(d,p)=>shut(d.slice(0,4),wd(d),p);
+// 수업을 넣지 않는 칸: 월·수·금 4교시 (2026년 지난 기록은 그대로 둠). open=[3]인 안은 수요일만 열어 둠
+const shut=(y,w,p,open)=>+y>=2027&&p===4&&(w===1||w===3||w===5)&&!open?.includes(w);
+const shutAt=(d,p,open)=>shut(d.slice(0,4),wd(d),p,open);
 
 // 켜 둔 교시를 수업 한 번 단위로 묶기 (연차시면 이어진 두 교시씩, 짝이 없으면 버림)
 function units(ps,block){
@@ -27,13 +27,13 @@ function flat(c){
 }
 const inSkip=(c,d)=>(c.skips||[]).some(r=>d>=r.from&&d<=r.to);
 
-function autoPlan(c,hol,busy){
+function autoPlan(c,hol,busy,open){
   const N=c.classes,step=c.block?2:1,per=c.parts.reduce((a,p)=>a+p.n,0),need=per/step;
   if(!(N>0)) return {error:'반 수를 적어 주세요.'};
   if(!(per>0)) return {error:'차시 수를 적어 주세요.'};
   if(!c.start) return {error:'시작일을 골라 주세요.'};
   if(c.block&&c.parts.some(p=>p.n%2)) return {error:'연차시는 두 시간씩 묶어서, 차시 수가 짝수여야 해요.'};
-  const T=[];for(let w=1;w<=5;w++) units((c.days[w]||[]).filter(p=>!shut(c.start.slice(0,4),w,p)),c.block).forEach(ps=>T.push({w,ps}));
+  const T=[];for(let w=1;w<=5;w++) units((c.days[w]||[]).filter(p=>!shut(c.start.slice(0,4),w,p,open)),c.block).forEach(ps=>T.push({w,ps}));
   if(!T.length) return {error:c.block?'이어지는 두 교시가 있어야 연차시를 넣을 수 있어요.':'수업할 교시를 골라 주세요.'};
   const fixed=c.weekly&&T.length>=N, sw=wd(c.start);
   // 매주 모든 반이 들어가면 반마다 요일·교시를 고정

@@ -3,7 +3,7 @@
 const FB={apiKey:'AIzaSyDpozV-dvZKGeg7gtRZ_675V1CNO7WzOU8',authDomain:'coding-schedule-v2.firebaseapp.com',projectId:'coding-schedule-v2',appId:'1:84793835436:web:ec26c5484f3d2a2cdc4409'};
 const TEST=new URLSearchParams(location.search).has('test'),DOC=TEST?'test':'v2',CACHE='codingScheduleV2Online'+(TEST?'Test':''),LEGACY='codingScheduleV2Test';
 const sy={rev:0,base:'',dirty:false,busy:false,last:null,fs:null,ref:null,t:0};
-const APP=2; // 저장 모양이 바뀔 때마다 1씩 올림. 예전 화면은 더 새로운 자료를 만나면 스스로 새로고침함
+const APP=3; // 저장 모양이 바뀔 때마다 1씩 올림. 예전 화면은 더 새로운 자료를 만나면 스스로 새로고침함
 const pack=s=>JSON.stringify({...s,app:APP,cur:undefined});
 function tooOld(o){if(!((o.app||0)>APP))return false;const k='schReload',t=+sessionStorage.getItem(k)||0;if(Date.now()-t>60000){sessionStorage.setItem(k,Date.now());location.replace(location.pathname+'?r='+Date.now()+(TEST?'&test':''))}return true}
 function cacheIt(){try{localStorage.setItem(CACHE,JSON.stringify({s:S,rev:sy.rev,base:sy.base,dirty:sy.dirty}))}catch(e){console.error(e)}}
@@ -19,7 +19,7 @@ function clean(o){
   r.plans=(o.plans||[]).map(p=>{const cs=(p.courses||[]).map(c=>{const m={id:id(c.id),name:s(c.name),classes:n(c.classes,1,40),block:!!c.block,weekly:!!c.weekly,avoid:!!c.avoid,color:n(c.color,0,5),...(day(c.fixed)?{fixed:c.fixed}:c.soon?{soon:true}:{}),start:day(c.start)||`${n(p.year,2000,2100)}-03-02`,
         parts:(c.parts||[]).map(x=>({name:s(x.name),n:n(x.n,1,60)})),skips:(c.skips||[]).filter(x=>day(x.from)&&day(x.to)).map(x=>({from:x.from,to:x.to})),days:{}};
       for(const w of[1,2,3,4,5])if(Array.isArray(c.days?.[w]))m.days[w]=c.days[w].map(q=>n(q,1,4));return m}),has=new Set(cs.map(c=>c.id));
-    return {id:id(p.id),year:n(p.year,2000,2100),name:s(p.name),locked:!!p.locked,courses:cs,memo:s(p.memo),
+    return {id:id(p.id),year:n(p.year,2000,2100),name:s(p.name),locked:!!p.locked,...(Array.isArray(p.open)&&p.open.some(w=>[1,3,5].includes(w))?{open:[1,3,5].filter(w=>p.open.includes(w))}:{}),courses:cs,memo:s(p.memo),
       lessons:(p.lessons||[]).filter(l=>has.has(l.c)).map(l=>({id:id(l.id),c:l.c,d:day(l.d),p:n(l.p,1,4),...(l.k?{k:n(l.k,1,40)}:{}),...(l.t?{t:s(l.t)}:{})})),
       notes:Object.fromEntries(Object.entries(p.notes||{}).filter(([k])=>/^\d{4}-\d\d-\d\d\|[1-4]$/.test(k)).map(([k,t])=>[k,s(t)]))}});
   if(!r.plans.length)throw Error('empty');

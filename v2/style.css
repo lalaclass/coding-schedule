@@ -73,6 +73,9 @@ dialog{border:0;border-radius:10px;padding:20px;color:var(--ink);max-width:900px
 dialog table{border-collapse:collapse}dialog td,dialog th{border-bottom:1px solid var(--line);padding:7px 12px;text-align:left}dialog .end{margin-top:16px;display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;display:none;gap:12px;align-items:center;z-index:60}#toast.on{display:flex}#toast button{color:var(--ink);padding:3px 10px}
 .shot{position:fixed;left:-9999px;top:0;width:1500px;background:#fff;padding:20px}.shot h3{font-size:24px;margin:0 0 12px}.shot .cal td{height:32px}.shot .ls{font-size:14px;line-height:23px;overflow:visible}.shot .cal .wk th{height:44px;font-size:15px}
+#nextm{display:none}
+@media(min-width:1101px) and (hover:hover) and (pointer:fine){body:not(.ro) #nextm:not([hidden]){display:block;flex:none;margin-top:auto;height:70px;border-radius:10px;background:var(--green);border-color:var(--green);color:#fff;font-size:22px;font-weight:700}body:not(.ro) #nextm:hover{background:var(--green-d)}body:not(.ro) #sheet{margin-bottom:10px}}
+@media(min-width:1101px) and (max-height:860px){body:not(.ro) #nextm:not([hidden]){height:48px;font-size:18px}}
 .empty{background:#fff;border-radius:8px;padding:16px;color:var(--sub);margin-bottom:8px}
 @media(max-width:1100px){body{height:auto;overflow:auto}main{grid-template-columns:1fr}#center{order:-1}.top{flex-wrap:wrap}#sheet{overflow:hidden;touch-action:pan-y pinch-zoom}}
 @media(max-width:700px){

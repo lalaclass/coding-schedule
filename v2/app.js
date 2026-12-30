@@ -81,7 +81,7 @@ function render(){
 function renderCenter(){
   $('#viewbar').innerHTML=`<strong>${esc(title())}</strong>`+(form?'<span>점선이 새로 들어갈 수업이에요</span>':[3,4,5,6,7,8,9,10,11,12].map(m=>`<button data-m="${m}" aria-current="${!view.c&&view.m===m}">${m}월</button>`).join(''));
   $('#sheet').innerHTML=calendar(weeksNow(),{m:form||view.c?0:view.m,only:form?null:view.c});
-  const nx=$('#nextm');nx.hidden=!!form||!!view.c;nx.textContent=view.m<12?`${view.m+1}월로 넘기기 →`:'3월로 돌아가기';lineUp();
+  $('#mnav').hidden=!!form||!!view.c;$('#prevm').textContent=`← ${stepM(-1)}월로`;$('#nextm').textContent=`${stepM(1)}월로 →`;lineUp();
 }
 function line(c,ls){const s=summary(c,ls);return s?`<span>${mdw(s.from)} ~ ${mdw(s.to)}, ${s.weeks}주</span><span>${c.classes}개 반, 모두 ${s.hours}시간${c.block?', 연차시':''}</span>`:'<span>달력에 넣은 수업이 없어요</span>'}
 function renderCourses(){
@@ -198,9 +198,10 @@ function editNote(td){
 }
 $('#viewbar').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){view={m:+b.dataset.m};sel=null;render()}});
 // 메모 아래 큰 단추: 선생님 PC 화면에서만 보임 (style.css에서 가림)
-$('#nextm').onclick=()=>{view={m:view.m<12?view.m+1:3};sel=null;render();$('#sheet').scrollTop=0};
+function stepM(d){const m=view.m+d;return m>12?3:m<3?12:m} // 3월과 12월은 서로 이어짐
+[['#prevm',-1],['#nextm',1]].forEach(([q,d])=>$(q).onclick=()=>{view={m:stepM(d)};sel=null;render();$('#sheet').scrollTop=0});
 // 단추 아래쪽 끝을 달력표 맨 아래 선에 맞춤
-const lineUp=()=>{const d=$('#side');d.style.height='';if(getComputedStyle($('#nextm')).display!=='none')d.style.height=$('#sheet').getBoundingClientRect().bottom-d.getBoundingClientRect().top+'px'};
+const lineUp=()=>{const d=$('#side');d.style.height='';if(getComputedStyle($('#mnav')).display!=='none')d.style.height=$('#sheet').getBoundingClientRect().bottom-d.getBoundingClientRect().top+'px'};
 new ResizeObserver(lineUp).observe($('#sheet'));new ResizeObserver(lineUp).observe($('#center'));
 $('#right').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!form){view={m:pd(b.dataset.go).getMonth()+1};sel=null;render()}});
 $('#right').addEventListener('change',e=>{if(e.target.id==='memo'&&!plan().locked){const v=e.target.value;change('',()=>plan().memo=v)}});

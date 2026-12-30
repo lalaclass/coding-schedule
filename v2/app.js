@@ -28,7 +28,7 @@ const who=c=>c.name.replace(/ ?[12]학기$/,'')||'학교와 학년';
 // "솔빛초 4학년" 1반은 "솔빛초 4-1"로 적음. 학년이 없는 이름이면 "1반"을 붙임
 const gk=(c,k)=>{const m=who(c).match(/([1-6])학년$/);return m?`${m[1]}-${k}`:`${k}반`};
 const tag=(c,k)=>k?(/[1-6]학년$/.test(who(c))?who(c).replace(/[1-6]학년$/,gk(c,k)):`${who(c)} ${k}반`):who(c);
-const cellHtml=(c,k,lab)=>`<span>${esc(tag(c,k))}</span> <span>${esc(lab)}</span>`;
+const cellHtml=(c,k,lab)=>`<span>${esc(tag(c,k))}</span> <span>${esc(lab).replace(/ (\S+)$/,' <span>$1</span>')}</span>`; // 핸드폰에서는 반, 수업, 차시를 한 줄씩
 const textOf=(l,c,lab)=>`${tag(c,l.k)} ${lab}`;
 
 function problems(p){
